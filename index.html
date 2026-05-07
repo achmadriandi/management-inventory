@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Management Inventory Dashboard — Sales & Inventory Analytics">
+  <title>Management Inventory Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2.0.1"></script>
+</head>
+<body>
+  <!-- ========== LOGIN SCREEN ========== -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-header">
+        <img src="logo.png" alt="Eigerindo MPI" style="width: 320px; height: auto; margin-bottom: 24px; object-fit: contain;">
+        <p>Management Inventory Dashboard</p>
+      </div>
+      
+      <form id="login-form" class="login-form">
+        <div class="form-group">
+          <label>Username</label>
+          <div class="input-with-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="username" placeholder="Username" required autofocus>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-with-icon" style="position: relative;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="password" placeholder="Password" required style="padding-right: 40px;">
+            <button type="button" onclick="app.togglePassword('password', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: rgba(255,255,255,0.4); cursor: pointer; display: flex; align-items: center; padding: 0;" title="Toggle Password Visibility">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="login-btn">
+          <span>Authorize Access</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </form>
+      
+      <div id="login-error" class="login-error"></div>
+    </div>
+    <div class="login-footer">
+      &copy; 2024 Eigerindo Multi Produk Industri
+    </div>
+  </div>
+
+  <div class="app-layout" id="app-layout" style="display: none;">
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header" style="padding: 24px 20px 10px; display: flex; justify-content: center;">
+        <img src="logo.png" alt="Eigerindo MPI" style="max-width: 100%; height: 32px; object-fit: contain;">
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-page="overview" id="nav-overview">
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Overview</span>
+        </button>
+        <button class="nav-item" data-page="sales" id="nav-sales">
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span>Sales Analysis</span>
+        </button>
+        <button class="nav-item" data-page="products">
+          <div class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+          Products
+        </button>
+        <button class="nav-item" data-page="performance">
+          <div class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          Performance
+        </button>
+        <button class="nav-item" data-page="warehouse">
+          <div class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div>
+          Warehouse
+        </button>
+        <button class="nav-item" data-page="intransit" id="nav-intransit">
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M5 19l7-7 7 7"/></svg></span><span>Intransit</span>
+        </button>
+        <button class="nav-item" data-page="abcxyz" id="nav-abcxyz">
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span><span>ABC XYZ Analysis</span>
+        </button>
+        <button class="nav-item" data-page="import" id="nav-import">
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span><span>Database</span>
+        </button>
+        <button class="nav-item" data-page="settings" id="nav-settings">
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Settings</span>
+        </button>
+        <div style="margin-top: auto; padding-top: 10px;">
+          <button class="nav-item" onclick="app.logout()" style="color: var(--accent-rose); width: 100%;">
+            <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span><span>Logout</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="live-indicator">
+          <span class="live-dot"></span>
+          <div>
+            <span class="live-label">LIVE DATA</span>
+            <span class="live-date" id="live-date">—</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ========== MAIN ========== -->
+    <main class="main-content">
+      <!-- Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <button class="hamburger-btn" id="menu-toggle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <div class="header-title-group">
+            <h1 class="header-title" id="page-title">Overview</h1>
+            <span class="header-subtitle" id="page-subtitle">Sales & Inventory Dashboard</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="header-search-wrap">
+            <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+            <input type="text" id="gf-search" placeholder="Search SKU, Article...">
+          </div>
+          <button class="refresh-btn" id="btn-refresh-data" title="Refresh Dashboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+          <button class="refresh-btn" id="btn-reset-filters" title="Reset Filters" style="background: rgba(244,63,94,0.1); color: var(--accent-rose); border-color: rgba(244,63,94,0.2);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <span class="connected-badge" id="connected-badge">CONNECTED</span>
+        </div>
+      </header>
+
+      <!-- Global Filters -->
+      <div class="global-filters" id="global-filters">
+        <div class="filter-col">
+          <label>Period</label>
+          <div class="multi-select" id="gf-period" data-label="All Months"></div>
+        </div>
+        <div class="filter-col">
+          <label>Brand</label>
+          <div class="multi-select" id="gf-brand" data-label="All Brands"></div>
+        </div>
+        <div class="filter-col">
+          <label>Sub Brand</label>
+          <div class="multi-select" id="gf-subbrand" data-label="All Sub Brands"></div>
+        </div>
+        <div class="filter-col">
+          <label>Channel</label>
+          <div class="multi-select" id="gf-channel" data-label="All Channels"></div>
+        </div>
+        <div class="filter-col">
+          <label>Creation Status</label>
+          <div class="multi-select" id="gf-create-status" data-label="All Status"></div>
+        </div>
+        <div class="filter-col">
+          <label>Company</label>
+          <div class="multi-select" id="gf-company" data-label="All Companies"></div>
+        </div>
+        <div class="filter-col">
+          <label>Site</label>
+          <div class="multi-select" id="gf-site" data-label="All Sites"></div>
+        </div>
+        <div class="filter-col">
+          <label>MGH Lvl 3</label>
+          <div class="multi-select" id="gf-mgh3" data-label="All MGH3"></div>
+        </div>
+        <div class="filter-col">
+          <label>MGH Lvl 4</label>
+          <div class="multi-select" id="gf-mgh4" data-label="All MGH4"></div>
+        </div>
+        <div class="filter-col">
+          <label>Classification</label>
+          <div class="multi-select" id="gf-classification" data-label="All Class"></div>
+        </div>
+        <div class="filter-col">
+          <label>Product Type</label>
+          <div class="multi-select" id="gf-type" data-label="All Types"></div>
+        </div>
+        <div class="filter-col">
+          <label>Product Story</label>
+          <div class="multi-select" id="gf-story" data-label="All Stories"></div>
+        </div>
+      </div>
+
+      <!-- ========== PAGE: OVERVIEW ========== -->
+      <section class="page-container active" id="page-overview">
+        <!-- KPI Row 1 -->
+        <div class="kpi-grid" id="kpi-row-1">
+          <div class="kpi-card c-purple">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL SALES VALUE</span>
+              <span class="kpi-value" id="kpi-sales-value">Rp 0</span>
+              <span class="kpi-sub" id="kpi-sales-sub">Stock Value: Rp 0 • 0 records</span>
+            </div>
+          </div>
+          <div class="kpi-card c-indigo">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">SALES ACHIEVEMENT</span>
+              <span class="kpi-value" id="kpi-sales-achievement">0%</span>
+              <span class="kpi-sub" id="kpi-target-val-sub">Target: Rp 0</span>
+            </div>
+          </div>
+          <div class="kpi-card c-emerald">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL SALES QTY</span>
+              <span class="kpi-value" id="kpi-sales-qty">0</span>
+              <span class="kpi-sub" id="kpi-sales-qty-sub">Stock Qty: 0 • 0 unique SKUs</span>
+            </div>
+          </div>
+          <div class="kpi-card c-rose">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="15.01" y2="9"/><line x1="9" y1="15" x2="9.01" y2="15"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL DISCOUNT</span>
+              <span class="kpi-value" id="kpi-discount-val">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Row 2 -->
+        <div class="kpi-grid" id="kpi-row-2">
+          <div class="kpi-card c-teal">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">UNIQUE SKUS & ARTICLES</span>
+              <span class="kpi-value" id="kpi-unique-skus">0</span>
+              <span class="kpi-sub" id="kpi-skus-sub">0 Articles • 0 channels</span>
+            </div>
+          </div>
+          <div class="kpi-card c-purple">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL W/H STOCK</span>
+              <span class="kpi-value" id="kpi-wh-stock-value">Rp 0</span>
+              <span class="kpi-sub" id="kpi-wh-stock-qty-sub">0 Qty</span>
+            </div>
+          </div>
+
+          <div class="kpi-card c-orange">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">SSR (STOCK SALES RATIO)</span>
+              <span class="kpi-value" id="kpi-ssr">0.00</span>
+              <span class="kpi-sub" id="kpi-ssr-sub">High Efficiency</span>
+            </div>
+          </div>
+
+          <div class="kpi-card c-emerald">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">% BARANG SEHAT</span>
+              <span class="kpi-value" id="kpi-overview-healthy">0%</span>
+              <span class="kpi-sub" id="kpi-overview-healthy-sub">0 qty healthy</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="chart-grid col-6-4">
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Sales Trend by Month</span>
+              <div class="chart-legend-inline">
+                <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span>Sales Value</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Stock Value</div>
+              </div>
+            </div>
+            <div class="chart-wrapper" style="height:280px;">
+              <canvas id="chart-overview-trend"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Sales by Channel</span>
+            </div>
+            <div class="chart-wrapper" style="height:280px;">
+              <canvas id="chart-overview-channel"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2 Charts: Comparisons (Stacked) & Top Articles -->
+        <div class="chart-grid col-6-4" style="margin-top:14px;">
+          <!-- Left Column: Stacked Charts -->
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <!-- Chart: MGH -->
+            <div class="chart-card" style="flex: 1; min-height: 268px;">
+              <div class="chart-header">
+                <span class="chart-title">Value by MGH Lvl 3</span>
+                <div class="chart-legend-inline">
+                  <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span>Sales</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Stock</div>
+                </div>
+              </div>
+              <div class="chart-wrapper" style="height:210px;">
+                <canvas id="chart-overview-mgh3"></canvas>
+              </div>
+            </div>
+            <!-- Chart: Classification -->
+            <div class="chart-card" style="flex: 1; min-height: 268px;">
+              <div class="chart-header">
+                <span class="chart-title">Value by Classification</span>
+                <div class="chart-legend-inline">
+                  <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span>Sales</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Stock</div>
+                </div>
+              </div>
+              <div class="chart-wrapper" style="height:210px;">
+                <canvas id="chart-overview-classification"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Articles -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Top Selling Articles</span>
+              <div style="display: flex; gap: 8px;">
+                <div class="pill-toggle" id="toggle-top-art-limit">
+                  <button class="pill-btn active" data-limit="10">10</button>
+                  <button class="pill-btn" data-limit="20">20</button>
+                  <button class="pill-btn" data-limit="50">50</button>
+                </div>
+                <div class="pill-toggle" id="toggle-top-art">
+                  <button class="pill-btn active" data-mode="value">Value</button>
+                  <button class="pill-btn" data-mode="qty">Qty</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-wrapper" id="overview-top-articles" style="height:550px;">
+              <div class="empty-state" style="padding:18px;">
+                <div class="empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                <div class="empty-desc">Import sales data to see top articles</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Brands & Color -->
+        <div class="chart-grid col-6-4" style="margin-top:14px;">
+          <!-- Value by Color (Now Left) -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Value by Color</span>
+              <div class="chart-legend-inline">
+                <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span>Sales</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Stock</div>
+              </div>
+            </div>
+            <div class="chart-wrapper" style="height:280px;">
+              <canvas id="chart-overview-color"></canvas>
+            </div>
+          </div>
+
+          <!-- Sales & Stock Share by Brand (Now Right) -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Sales & Stock Share by Brand</span>
+            </div>
+            <div class="chart-wrapper" style="height:280px;">
+              <canvas id="chart-overview-brand"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 4: Stock Detail Table -->
+        <div class="chart-card" style="margin-top:14px; padding: 0;">
+          <div class="chart-header" style="padding: 15px 20px;">
+            <span class="chart-title">Stock Detail Analysis</span>
+            <div style="font-size: 0.75rem; color: var(--text-muted);" id="overview-stock-count"></div>
+          </div>
+          <div class="data-table-container" style="max-height: 480px; overflow-y: auto;">
+            <table class="data-table" id="overview-stock-table">
+              <thead style="position: sticky; top: 0; z-index: 20; background: var(--bg-card);">
+                <tr>
+                  <th class="sortable" onclick="app.sortStockTable('Article')" style="padding: 12px 15px;">Article <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Article Name')">Article Name <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Site Name')">Site Name <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Brand')">Brand <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Stock Qty')">Stock Qty <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Sales Qty')">Sales Qty <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Avg Sales')">Avg Sales <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Performance')">Performance <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('ABC XYZ')">ABC XYZ <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortStockTable('Stock Value')">Stock Value <span class="sort-icon">⇅</span></th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="overview-stock-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: STOCK WAREHOUSE ========== -->
+      <section class="page-container" id="page-warehouse">
+        <div class="kpi-grid">
+          <div class="kpi-card c-orange">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL WH QTY</span>
+              <span class="kpi-value" id="kpi-wh-qty">0</span>
+              <span class="kpi-sub">Total physical stock</span>
+            </div>
+          </div>
+          <div class="kpi-card c-emerald">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">WH STOCK VALUE</span>
+              <span class="kpi-value" id="kpi-wh-value">Rp 0</span>
+              <span class="kpi-sub">Est. stock value</span>
+            </div>
+          </div>
+          <div class="kpi-card c-purple">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">UNIQUE ARTICLES</span>
+              <span class="kpi-value" id="kpi-wh-articles">0</span>
+              <span class="kpi-sub" id="kpi-wh-articles-sub">Configured items</span>
+            </div>
+          </div>
+          <div class="kpi-card c-cyan">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">AVG PKG MINIMUM</span>
+              <span class="kpi-value" id="kpi-wh-avg-min">0</span>
+              <span class="kpi-sub">Qty per pack limit</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid col-6-4">
+          <div class="chart-card">
+            <div class="chart-header"><div class="chart-title">Warehouse Stock by Brand</div></div>
+            <div class="chart-wrapper" style="height:250px;"><canvas id="chart-wh-brand"></canvas></div>
+          </div>
+          <div class="chart-card" style="display:flex;flex-direction:column;">
+            <div class="chart-header"><div class="chart-title">Warehouse Categorization</div></div>
+            <div class="chart-wrapper" style="flex:1;min-height:220px;"><canvas id="chart-wh-category"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: INTRANSIT ANALYSIS ========== -->
+      <section class="page-container" id="page-intransit">
+        <div class="page-filters" id="intransit-filters">
+          <div class="page-filter-group">
+            <label>Article Description</label>
+            <div class="multi-select" id="it-filter-article" data-label="All Articles"></div>
+          </div>
+          <div class="page-filter-group">
+            <label>Ship To</label>
+            <div class="multi-select" id="it-filter-shipto" data-label="All Recipients"></div>
+          </div>
+          <div class="page-filter-group">
+            <label>Classification</label>
+            <div class="multi-select" id="it-filter-class" data-label="All Classes"></div>
+          </div>
+          <div class="page-filter-group">
+            <label>Order Month</label>
+            <div class="multi-select" id="it-filter-month" data-label="All Months"></div>
+          </div>
+          <div class="page-filter-group">
+            <label>Week</label>
+            <div class="multi-select" id="it-filter-week" data-label="All Weeks"></div>
+          </div>
+          <div class="page-filter-group" style="flex: 1;">
+            <label>Internal Search</label>
+            <div class="header-search-wrap" style="width: 100%; margin: 0;">
+              <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+              <input type="text" id="intransit-search" placeholder="Search STO, Delivery...">
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card c-purple">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M5 19l7-7 7 7"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL INTRANSIT QTY</span>
+              <span class="kpi-value" id="kpi-it-qty">0</span>
+              <span class="kpi-sub">Items currently in transit</span>
+            </div>
+          </div>
+          <div class="kpi-card c-amber">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">INTRANSIT VALUE</span>
+              <span class="kpi-value" id="kpi-it-value">Rp 0</span>
+              <span class="kpi-sub">Estimated inventory value</span>
+            </div>
+          </div>
+          <div class="kpi-card c-cyan">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL GI QTY</span>
+              <span class="kpi-value" id="kpi-it-open">0</span>
+              <span class="kpi-sub">Total Goods Issued quantity</span>
+            </div>
+          </div>
+          <div class="kpi-card c-rose">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL GR QTY</span>
+              <span class="kpi-value" id="kpi-it-complete">0</span>
+              <span class="kpi-sub">Total Goods Received quantity</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card overflow-hidden" style="padding:0;">
+          <div class="data-table-container" style="max-height: calc(100vh - 300px); border: none; border-radius: 0;">
+            <table class="data-table" id="table-intransit">
+              <thead id="thead-intransit"></thead>
+              <tbody id="tbody-intransit"></tbody>
+            </table>
+          </div>
+          <div class="card-footer" style="padding: 10px 16px; border-top: 1px solid var(--border-card); font-size: 0.72rem; color: var(--text-muted);" id="intransit-info">
+            Showing 0 shipments
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: PRODUCT PERFORMANCE ========== -->
+      <section class="page-container" id="page-performance">
+        <div class="kpi-grid">
+          <div class="kpi-card c-cyan">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL SKU QTY</span>
+              <span class="kpi-value" id="kpi-perf-total-qty">0</span>
+              <span class="kpi-sub" id="kpi-perf-total-sub">Total measured items</span>
+            </div>
+          </div>
+          <div class="kpi-card c-emerald">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">BARANG SEHAT</span>
+              <span class="kpi-value" id="kpi-perf-healthy">0%</span>
+              <span class="kpi-sub" id="kpi-perf-healthy-sub">0 qty</span>
+            </div>
+          </div>
+          <div class="kpi-card c-rose">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">BARANG TIDAK SEHAT</span>
+              <span class="kpi-value" id="kpi-perf-unhealthy">0%</span>
+              <span class="kpi-sub" id="kpi-perf-unhealthy-sub">0 qty</span>
+            </div>
+          </div>
+          <div class="kpi-card c-purple">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">DEAD STOCK</span>
+              <span class="kpi-value" id="kpi-perf-dead">0</span>
+              <span class="kpi-sub" id="kpi-perf-dead-sub">High risk items</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid cols-2">
+          <div class="chart-card">
+            <div class="chart-header"><div class="chart-title">Performance Clustering Breakdown</div></div>
+            <div class="chart-wrapper" style="height:250px;"><canvas id="chart-perf-cluster"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><div class="chart-title">Barang Tidak Sehat by Brand</div></div>
+            <div class="chart-wrapper" style="height:250px;"><canvas id="chart-perf-brand"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-card" style="margin-top:14px;">
+          <div class="chart-header">
+            <div class="chart-title">Healthy vs. Unhealthy Trend (%)</div>
+            <div class="chart-legend-inline">
+              <div class="legend-item"><span class="legend-dot" style="background:#10b981;"></span>Barang Sehat</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#f43f5e;"></span>Barang Tidak Sehat</div>
+            </div>
+          </div>
+          <div class="chart-wrapper" style="height:280px;"><canvas id="chart-perf-trend"></canvas></div>
+        </div>
+
+        <!-- Performance Table -->
+        <div class="chart-card" style="margin-top:14px;">
+          <div class="chart-header">
+            <div class="chart-title">Product Performance Details</div>
+          </div>
+          <div class="data-table-container" style="max-height: 400px; overflow-y: auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Article</th>
+                  <th>Article Name</th>
+                  <th>Brand</th>
+                  <th>Product Status</th>
+                  <th>Status Performance</th>
+                </tr>
+              </thead>
+              <tbody id="perf-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: ABC XYZ ANALYSIS ========== -->
+      <section class="page-container" id="page-abcxyz">
+        <div class="page-filters" id="abcxyz-filters">
+          <div class="filter-col">
+            <label>Site</label>
+            <div class="multi-select" id="af-site" data-label="All Sites"></div>
+          </div>
+          <div class="filter-col">
+            <label>Brand</label>
+            <div class="multi-select" id="af-brand" data-label="All Brands"></div>
+          </div>
+          <div class="filter-col">
+            <label>Prod Classification</label>
+            <div class="multi-select" id="af-class" data-label="All Classes"></div>
+          </div>
+          <div class="filter-col">
+            <label>MGH Lvl 3</label>
+            <div class="multi-select" id="af-mgh3" data-label="All MGH3"></div>
+          </div>
+          <div class="filter-col">
+            <label>MGH Lvl 4</label>
+            <div class="multi-select" id="af-mgh4" data-label="All MGH4"></div>
+          </div>
+          <div class="filter-col">
+            <label>Creation Status</label>
+            <div class="multi-select" id="af-status" data-label="All Status"></div>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card c-blue">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL UNIQUE SKU</span>
+              <span class="kpi-value" id="kpi-abc-total-sku">0</span>
+              <span class="kpi-sub">Total records classified</span>
+            </div>
+          </div>
+          <div class="kpi-card c-emerald">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL VALUE</span>
+              <span class="kpi-value" id="kpi-abc-value">Rp 0</span>
+              <span class="kpi-sub">Total accumulated value</span>
+            </div>
+          </div>
+          <div class="kpi-card c-orange">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">TOTAL QTY</span>
+              <span class="kpi-value" id="kpi-abc-qty">0</span>
+              <span class="kpi-sub">Total pieces sold</span>
+            </div>
+          </div>
+          <div class="kpi-card c-purple">
+            <div class="kpi-icon-circle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">STOCK / ABC XYZ RATIO</span>
+              <span class="kpi-value" id="kpi-abc-ratio">0%</span>
+              <span class="kpi-sub">% Unique SKU vs Current Stock</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid cols-2">
+          <div class="chart-card">
+            <h3 class="chart-title">ABC XYZ Count (SKU Frequency)</h3>
+            <div class="chart-wrapper"><canvas id="chart-abcxyz-count"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">ABC XYZ Contribution Summary</h3>
+            <div class="data-table-container" style="padding: 10px;">
+              <table class="data-table mini-table" id="abcxyz-contribution-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Flagging</th>
+                    <th style="text-align:right">#SKU History</th>
+                    <th style="text-align:right">#SKU Stock</th>
+                    <th style="text-align:right">%</th>
+                    <th style="text-align:right">%Cont</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-abcxyz-contribution">
+                  <!-- Generated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card full-width" style="margin-top: 20px;">
+          <h3 class="chart-title">ABC XYZ Detail Summary</h3>
+          <div class="data-table-container" style="max-height: 480px; overflow-y: auto;">
+            <table class="data-table" id="table-abcxyz-full">
+              <thead style="position: sticky; top: 0; z-index: 20; background: var(--bg-card);">
+                <tr>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('SKU')" style="padding: 12px 15px;">SKU <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('SKU Name')">SKU Name <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('Creation Status')">Creation Status <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('Site')">Site <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('Brand')">Brand <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('Total Sales Qty')">Total Sales Qty <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('Total Sales Value')">Total Sales Value <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('Prod Classification')">Prod Class <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('ABC XYZ')">ABC XYZ <span class="sort-icon">⇅</span></th>
+                  <th class="sortable" onclick="app.sortAbcxyzTable('Flagging')">Handling Strategy <span class="sort-icon">⇅</span></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-abcxyz-full"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: DATA IMPORT (DATABASE) ========== -->
+      <section class="page-container" id="page-import">
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <div class="section-title" style="margin-bottom:0;">Data Modules</div>
+          <button id="btn-process-imports" class="btn btn-primary" style="background: linear-gradient(135deg, #3b82f6, #2563eb);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Process Selected Data</button>
+        </div>
+
+        <div class="import-table-container">
+          <div class="import-table-header">
+            <div class="col-module">Data Module</div>
+            <div class="col-mode">Mode</div>
+            <div class="col-progress">Status</div>
+            <div class="col-action">Action</div>
+          </div>
+          <div class="import-table-body">
+            
+            <!-- Row: Sales -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-blue); background: rgba(59,130,246,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Sales Detail</span>
+                  <span class="row-desc">Import transaction quantities, values, and discounts.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-sales" data-mode="append">
+                  <button class="mode-btn" data-val="replace" title="Replace All Data">Replace</button>
+                  <button class="mode-btn" data-val="replace_period" title="Replace Only Same Periods">Replace Period</button>
+                  <button class="mode-btn active" data-val="append" title="Add to Existing Data">Append</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-sales">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-sales" class="hidden-input">
+                <label for="file-sales" class="btn btn-primary" id="btn-sales"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: Stock -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-cyan); background: rgba(6,182,212,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Stock Site Detail</span>
+                  <span class="row-desc">Import stock data by site including quantities.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-stock" data-mode="append">
+                  <button class="mode-btn" data-val="replace">Replace</button>
+                  <button class="mode-btn" data-val="replace_period">Replace Period</button>
+                  <button class="mode-btn active" data-val="append">Append</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-stock">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-stock" class="hidden-input">
+                <label for="file-stock" class="btn btn-primary" id="btn-stock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: Performance -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-emerald); background: rgba(16,185,129,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Product Performance</span>
+                  <span class="row-desc">Import historical performance & slow-moving categories.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-performance" data-mode="append">
+                  <button class="mode-btn" data-val="replace">Replace</button>
+                  <button class="mode-btn" data-val="replace_period">Replace Period</button>
+                  <button class="mode-btn active" data-val="append">Append</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-performance">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-performance" class="hidden-input">
+                <label for="file-performance" class="btn btn-primary" id="btn-performance"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: Warehouse -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-orange); background: rgba(249,115,22,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Stock Warehouse</span>
+                  <span class="row-desc">Import central warehouse minimum quantities & categories.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-warehouse" data-mode="append">
+                  <button class="mode-btn" data-val="replace">Replace</button>
+                  <button class="mode-btn active" data-val="append">Append</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-warehouse">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-warehouse" class="hidden-input">
+                <label for="file-warehouse" class="btn btn-primary" id="btn-warehouse"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: Product Images -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-purple); background: rgba(139,92,246,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Product Image</span>
+                  <span class="row-desc">Import product image links mapped by SKU.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-images" data-mode="append">
+                  <button class="mode-btn" data-val="replace">Replace</button>
+                  <button class="mode-btn active" data-val="append">Append</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-images">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-images" class="hidden-input">
+                <label for="file-images" class="btn btn-primary" id="btn-images"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: Target Sales -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-indigo); background: rgba(99,102,241,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Target Sales</span>
+                  <span class="row-desc">Import monthly sales targets by site & channel.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-targets" data-mode="append">
+                  <button class="mode-btn" data-val="replace">Replace</button>
+                  <button class="mode-btn" data-val="replace_period">Replace Period</button>
+                  <button class="mode-btn active" data-val="append">Append</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-targets">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-targets" class="hidden-input">
+                <label for="file-targets" class="btn btn-primary" id="btn-targets"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: Intransit -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-purple); background: rgba(139,92,246,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M5 19l7-7 7 7"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Intransit Data</span>
+                  <span class="row-desc">Import intransit shipment tracking and warehouse delivery data.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-intransit" data-mode="append">
+                  <button class="mode-btn" data-val="replace">Replace</button>
+                  <button class="mode-btn" data-val="replace_period">Replace Period</button>
+                  <button class="mode-btn active" data-val="append">Append</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-intransit">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-intransit" class="hidden-input">
+                <label for="file-intransit" class="btn btn-primary" id="btn-intransit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: ABC XYZ Analysis -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-blue); background: rgba(59,130,246,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">ABC XYZ Analysis</span>
+                  <span class="row-desc">Import ABC XYZ classification data for logistics insights.</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-abcxyz" data-mode="replace">
+                  <button class="mode-btn active" data-val="replace" title="Replace All Data">Replace</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-abcxyz">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-abcxyz" class="hidden-input">
+                <label for="file-abcxyz" class="btn btn-primary" id="btn-abcxyz"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+            <!-- Row: Master Article -->
+            <div class="import-row">
+              <div class="col-module">
+                <div class="row-icon-wrap" style="color: var(--accent-purple); background: rgba(168,85,247,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                <div class="row-info">
+                  <span class="row-title">Master Article</span>
+                  <span class="row-desc">Import Creation Status and Master Descriptions (Always Replace).</span>
+                </div>
+              </div>
+              <div class="col-mode">
+                <div class="mode-toggle" id="mode-master" data-mode="replace">
+                  <button class="mode-btn active" data-val="replace" title="Replace All Data">Replace</button>
+                </div>
+              </div>
+              <div class="col-progress">
+                <div class="status-wrap" id="status-master">
+                  <span class="status-default">No file selected</span>
+                </div>
+              </div>
+              <div class="col-action">
+                <input type="file" accept=".csv,.xlsx,.xls" id="file-master" class="hidden-input">
+                <label for="file-master" class="btn btn-primary" id="btn-master"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Select File</label>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="import-history-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div class="section-title" style="margin-bottom: 0;">Import History</div>
+            <button class="btn btn-outline" style="color: var(--accent-rose); border-color: rgba(244,63,94,0.3); padding: 6px 12px; font-size: 0.75rem; background: rgba(244,63,94,0.05);" onclick="app.clearAllData()" title="Clear all database records">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Clear All Data
+            </button>
+          </div>
+          <div class="history-list" id="import-history-list">
+            <div class="empty-state" style="padding:18px;">
+              <div class="empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+              <div class="empty-title">No Imports Yet</div>
+              <div class="empty-desc">Upload a CSV or Excel file to get started.</div>
+            </div>
+          </div>
+          <div class="pagination" id="import-history-pagination" style="display:none; justify-content: space-between; align-items: center; padding: 10px 18px; border-top: 1px solid var(--border-main);">
+            <button class="btn btn-outline" id="btn-history-prev" onclick="app.prevHistoryPage()" style="padding: 4px 10px; font-size: 0.75rem;">Previous</button>
+            <span id="import-history-page-info" style="font-size: 0.75rem; color: var(--text-muted);">Page 1 of 1</span>
+            <button class="btn btn-outline" id="btn-history-next" onclick="app.nextHistoryPage()" style="padding: 4px 10px; font-size: 0.75rem;">Next</button>
+          </div>
+        </div>
+
+        <div class="preview-card" id="data-preview-container" style="display:none;">
+          <div class="section-title" id="preview-title">Data Preview</div>
+          <div class="data-table-container">
+            <table class="data-table" id="preview-table">
+              <thead id="preview-thead"></thead>
+              <tbody id="preview-tbody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:6px; font-size:0.7rem; color:var(--text-muted);" id="preview-info"></div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: SALES ANALYSIS ========== -->
+      <section class="page-container" id="page-sales">
+
+
+        <div class="kpi-grid">
+          <div class="kpi-card c-blue">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Sales Value</span>
+              <span class="kpi-value" id="sales-kpi-value">Rp 0</span>
+            </div>
+          </div>
+          <div class="kpi-card c-cyan">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Sales Qty</span>
+              <span class="kpi-value" id="sales-kpi-qty">0</span>
+            </div>
+          </div>
+          <div class="kpi-card c-amber">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Avg Selling Price</span>
+              <span class="kpi-value" id="sales-kpi-asp">Rp 0</span>
+            </div>
+          </div>
+          <div class="kpi-card c-rose">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Total Discount</span>
+              <span class="kpi-value" id="sales-kpi-disc">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid cols-2">
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Sales Value by Brand</span></div>
+            <div class="chart-wrapper" style="height:280px;"><canvas id="chart-sales-brand"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Sales Qty by Product Type</span></div>
+            <div class="chart-wrapper" style="height:280px;"><canvas id="chart-sales-prodtype"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-grid cols-2" style="margin-top:14px;">
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Monthly Sales Trend</span></div>
+            <div class="chart-wrapper" style="height:260px;"><canvas id="chart-sales-monthly"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Top 10 Articles by Value</span></div>
+            <div id="sales-top-articles" class="ranking-list"></div>
+          </div>
+        </div>
+
+        <div class="chart-grid cols-2" style="margin-top:14px;">
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Discount Analysis by Brand</span></div>
+            <div class="chart-wrapper" style="height:260px;"><canvas id="chart-sales-discount"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Sales by MGH Lvl 3</span></div>
+            <div class="chart-wrapper" style="height:260px;"><canvas id="chart-sales-mgh3"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGE: STOCK ANALYSIS ========== -->
+      <section class="page-container" id="page-stock">
+
+
+        <div class="kpi-grid">
+          <div class="kpi-card c-blue">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Stock Value</span>
+              <span class="kpi-value" id="stock-kpi-value">Rp 0</span>
+            </div>
+          </div>
+          <div class="kpi-card c-cyan">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Stock Qty</span>
+              <span class="kpi-value" id="stock-kpi-qty">0</span>
+            </div>
+          </div>
+          <div class="kpi-card c-amber">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Total Sites</span>
+              <span class="kpi-value" id="stock-kpi-sites">0</span>
+            </div>
+          </div>
+          <div class="kpi-card c-rose">
+            <div class="kpi-icon-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Avg Value / SKU</span>
+              <span class="kpi-value" id="stock-kpi-avgsku">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid cols-2">
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Stock Value by Brand</span></div>
+            <div class="chart-wrapper" style="height:280px;"><canvas id="chart-stock-brand-detail"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Stock Distribution by Site (Top 10)</span></div>
+            <div class="chart-wrapper" style="height:280px;"><canvas id="chart-stock-site"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-grid cols-2" style="margin-top:14px;">
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Monthly Stock Trend</span></div>
+            <div class="chart-wrapper" style="height:260px;"><canvas id="chart-stock-monthly"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Stock by Product Classification</span></div>
+            <div class="chart-wrapper" style="height:260px;"><canvas id="chart-stock-classification"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-grid col-6-4" style="margin-top:14px;">
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Stock by Creation Status</span></div>
+            <div class="chart-wrapper" style="height:260px;"><canvas id="chart-stock-status"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Top Stock Articles</span></div>
+            <div id="stock-top-articles" class="ranking-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SETTINGS ========== -->
+      <section class="page-container" id="page-settings">
+        <div class="chart-grid col-3-7">
+          <div class="chart-card" style="align-self: flex-start;">
+            <div class="chart-header">
+              <span class="chart-title">Create User Account</span>
+            </div>
+            <div class="chart-wrapper" style="padding: 20px;">
+              <form id="create-user-form" style="display: flex; flex-direction: column; gap: 16px;">
+                <input type="hidden" id="edit-user-id">
+                <div class="form-group">
+                  <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; font-weight:600; margin-bottom: 4px; display:block;">Username</label>
+                  <input type="text" id="new-username" required style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-main); border-radius: 8px; color: #fff; font-size: 0.9rem;" placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                  <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; font-weight:600; margin-bottom: 4px; display:block;">Password</label>
+                  <div style="position: relative;">
+                    <input type="password" id="new-password" required style="width: 100%; padding: 10px 14px; padding-right: 40px; background: var(--bg-input); border: 1px solid var(--border-main); border-radius: 8px; color: #fff; font-size: 0.9rem;" placeholder="Enter password">
+                    <button type="button" onclick="app.togglePassword('new-password', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 4px;" title="Toggle Password Visibility">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                  <div class="form-group">
+                    <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; font-weight:600; margin-bottom: 4px; display:block;">Company Code</label>
+                    <input type="text" id="new-company-code" required style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-main); border-radius: 8px; color: #fff; font-size: 0.9rem;" placeholder="e.g. ALL, EGI">
+                  </div>
+                  <div class="form-group">
+                    <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; font-weight:600; margin-bottom: 4px; display:block;">Role</label>
+                    <select id="new-role" required style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-main); border-radius: 8px; color: #fff; font-size: 0.9rem;">
+                      <option value="Admin">Admin</option>
+                      <option value="User" selected>User</option>
+                      <option value="Viewer">Viewer (Read-Only)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group" style="padding-top: 4px;">
+                  <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; font-weight:600; margin-bottom: 10px; display:block;">Module Permissions</label>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem;"><input type="checkbox" name="page-access" value="overview" checked> Overview</label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem;"><input type="checkbox" name="page-access" value="sales" checked> Sales Analysis</label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem;"><input type="checkbox" name="page-access" value="products" checked> Products</label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem;"><input type="checkbox" name="page-access" value="performance" checked> Performance</label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem;"><input type="checkbox" name="page-access" value="warehouse" checked> Warehouse</label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem;"><input type="checkbox" name="page-access" value="intransit" checked> Intransit</label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem;"><input type="checkbox" name="page-access" value="import"> Database Upload</label>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                  <button type="submit" id="btn-save-user" style="flex:1; padding: 12px; background: var(--accent-indigo); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">Register User</button>
+                  <button type="button" id="btn-cancel-edit" onclick="app.cancelEditUser()" style="display:none; flex:1; padding: 12px; background: rgba(255,255,255,0.1); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Registered Users</span>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Company</th>
+                    <th style="width: 80px; text-align: center;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body">
+                  <!-- User rows will go here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div id="modal-product" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="modal-product-name" style="margin:0; font-size: 1.1rem; color: var(--text-heading);">Product Name</h2>
+          <span id="modal-product-sku" style="font-size: 0.75rem; color: var(--text-muted);">SKU: 000000</span>
+        </div>
+        <button class="modal-close" id="btn-close-modal-product">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="product-detail-flex" style="display: flex; gap: 20px; margin-bottom: 20px;">
+          <div class="product-detail-img-wrap" id="modal-product-img" style="width: 140px; height: 140px; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,0.03); border: 1px solid var(--border-card); flex-shrink:0;"></div>
+          <div class="product-detail-info" id="modal-product-meta" style="flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"></div>
+        </div>
+        <div class="chart-card" style="margin-top:0; border-color: rgba(255,255,255,0.05); background: rgba(0,0,0,0.1);">
+          <div class="chart-header" style="padding: 10px 15px; border-bottom: 1px solid rgba(255,255,255,0.03);"><span class="chart-title">Performance History (Sales vs Stock)</span></div>
+          <div class="chart-wrapper" style="height:320px; padding: 10px;"><canvas id="chart-product-detail"></canvas></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>Channel Performance</span>
+          </div>
+          <div id="modal-product-channels" class="detail-pill-container"></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+            <span>Product Status Mix</span>
+          </div>
+          <div id="modal-product-status-mix" class="detail-pill-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  
+  <!-- Firebase App (the core Firebase SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <!-- Firebase Realtime Database -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+  <script src="app.js?v=8.20"></script>
+</body>
+</html>
